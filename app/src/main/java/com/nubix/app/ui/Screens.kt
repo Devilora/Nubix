@@ -47,7 +47,7 @@ fun ScreenTitle(title: String, trailing: @Composable RowScope.() -> Unit = {}) =
         Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f)); trailing() }
 
 @Composable
-fun HomeScreen(vm: NubixViewModel, onFile: (FileItem) -> Unit, onSearch: () -> Unit, onMore: (FileItem) -> Unit, onTool: (String) -> Unit) {
+fun HomeScreen(vm: NubixViewModel, onFile: (FileItem) -> Unit, onSearch: () -> Unit, onMore: (FileItem) -> Unit, onTool: (String) -> Unit, onCategory: (String) -> Unit) {
     val cats = listOf(Triple("Images", Icons.Outlined.Image, FType.IMAGE.tint()), Triple("Videos", Icons.Outlined.Videocam, FType.VIDEO.tint()),
         Triple("Audio", Icons.Outlined.MusicNote, FType.AUDIO.tint()), Triple("Documents", Icons.Outlined.Description, FType.DOC.tint()),
         Triple("Downloads", Icons.Outlined.Download, Color(0xFFF5B754)), Triple("APKs", Icons.Outlined.Android, FType.APK.tint()))
@@ -60,7 +60,7 @@ fun HomeScreen(vm: NubixViewModel, onFile: (FileItem) -> Unit, onSearch: () -> U
         item { StorageCard(76, 128, listOf("Images" to .32f, "Videos" to .38f, "Documents" to .18f, "Other" to .12f)) }
         item { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SectionHeader("Quick Access")
             cats.chunked(3).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { CategoryCard(it.first, it.second, it.third, Modifier.weight(1f)) } } } } }
+                row.forEach { item -> CategoryCard(item.first, item.second, item.third, Modifier.weight(1f)) { onCategory(item.first) } } } } } }
         item { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { SectionHeader("Recent Files", "See all", onSearch)
             vm.recent.forEach { f -> FileCard(f, false, false, { onFile(f) }, {}, { onMore(f) }) } } }
         item { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SectionHeader("Quick Actions")
@@ -76,8 +76,9 @@ fun HomeScreen(vm: NubixViewModel, onFile: (FileItem) -> Unit, onSearch: () -> U
 fun FilesScreen(vm: NubixViewModel, onMore: (FileItem) -> Unit, onOpen: (FileItem) -> Unit) {
     val grid by vm.grid.collectAsState(); val q by vm.query.collectAsState(); val files by vm.visibleFiles.collectAsState()
     val sel by vm.selected.collectAsState(); val folder by vm.folder.collectAsState(); val sort by vm.sort.collectAsState()
+    val typeFilter by vm.typeFilter.collectAsState()
     var menu by remember { mutableStateOf(false) }
-    BackHandlerCompat(sel.isNotEmpty() || folder != null) { if (sel.isNotEmpty()) vm.clearSelection() else vm.folder.value = null }
+    BackHandlerCompat(sel.isNotEmpty() || folder != null || typeFilter != null) { if (sel.isNotEmpty()) vm.clearSelection() else if (folder != null) vm.clearFolder() else vm.typeFilter.value = null }
     val span = { GridItemSpan(if (grid) 2 else 1) }
     val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     LazyVerticalGrid(GridCells.Fixed(if (grid) 2 else 1), Modifier.fillMaxSize().statusBarsPadding(), contentPadding = PaddingValues(20.dp),
@@ -96,8 +97,16 @@ fun FilesScreen(vm: NubixViewModel, onMore: (FileItem) -> Unit, onOpen: (FileIte
                             { vm.sort.value = s; menu = false }) } } }
                 IconButton({ vm.grid.value = !grid }) { Icon(if (grid) Icons.Outlined.ViewAgenda else Icons.Outlined.GridView, "Toggle view") } } }
         item(span = full) { SearchBar(q, { vm.query.value = it }) }
-        if (folder == null) item(span = full) { LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(vm.folders) { FolderCard(it.name, it.items, false) { vm.folder.value = it.name } } } }
+        item(span = full) {
+            val filters = listOf(null to "All", FType.IMAGE to "Images", FType.VIDEO to "Videos", FType.AUDIO to "Audio", FType.DOC to "Documents", FType.APK to "APKs", FType.ARCHIVE to "Archives")
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(filters) { (type, label) ->
+                    FilterChip(selected = typeFilter == type, onClick = { vm.typeFilter.value = type; vm.folder.value = null; vm.clearSelection() }, label = { Text(label) })
+                }
+            }
+        }
+        if (folder == null && typeFilter == null) item(span = full) { LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(vm.folders) { FolderCard(it.name, it.items, folder == it.name) { vm.openFolder(it.name) } } } }
         if (files.isEmpty()) item(span = full) { EmptyState(Icons.Outlined.FolderOpen, "Nothing here", "No files match your search or this folder is empty.", Modifier.padding(top = 32.dp)) }
         items(files, key = { it.name }) { f ->
             val on = f.name in sel
@@ -124,7 +133,7 @@ fun CloudScreen(vm: NubixViewModel, onInfo: (String, String) -> Unit) {
                 NCard(Modifier.weight(1f)) { Text(v, style = MaterialTheme.typography.headlineMedium); Text(l, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } } }
         item { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SectionHeader("Cloud Folders")
             vm.cloudFolders.chunked(2).forEachIndexed { r, row -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEachIndexed { i, n -> CloudFolderCard(n, icons[r * 2 + i], false, Modifier.weight(1f)) }
+                row.forEachIndexed { i, n -> CloudFolderCard(n, icons[r * 2 + i], false, Modifier.weight(1f)) { onInfo(n, "Connect Telegram before using cloud folders. No cloud data has been created.") } }
                 if (row.size == 1) Spacer(Modifier.weight(1f)) } } } }
         item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             NubixButton("Upload Files", {}, Modifier.weight(1f), Icons.Outlined.CloudUpload, enabled = false)

@@ -33,7 +33,7 @@ fun NubixApp(vm: NubixViewModel) {
             enterTransition = { fadeIn() + slideInHorizontally { it / 12 } }, exitTransition = { fadeOut() },
             popEnterTransition = { fadeIn() }, popExitTransition = { fadeOut() + slideOutHorizontally { it / 12 } }) {
             composable("splash") { SplashScreen { nav.navigate("home") { popUpTo("splash") { inclusive = true } } } }
-            composable("home") { HomeScreen(vm, ::open, { go("files") }, { details = it }, { info = it to "This action arrives in a future phase." }) }
+            composable("home") { HomeScreen(vm, ::open, { vm.setCategory(""); go("files") }, { details = it }, { action -> if (action == "Upload to Cloud") go("cloud") else info = action to "This action is part of the UI foundation. No files have been changed." }, { category -> vm.setCategory(category); go("files") }) }
             composable("files") { FilesScreen(vm, { details = it }, ::open) }
             composable("cloud") { CloudScreen(vm) { t, b -> info = t to b } }
             composable("tools") { ToolsScreen { t, b -> info = t to b } }
