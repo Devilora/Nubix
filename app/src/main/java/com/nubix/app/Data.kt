@@ -28,6 +28,7 @@ object MockRepository : FileRepository {
         FileItem("notes_installer.apk", 42.5, "Nov 18", 12, FType.APK, "Downloads"),
         FileItem("Keynote_Rehearsal.mov", 1740.0, "Nov 15", 15, FType.VIDEO, "Movies"),
         FileItem("Budget_2027.xlsx", 0.9, "Nov 12", 18, FType.DOC, "Documents"),
+        FileItem(".private_notes.txt", 0.02, "Nov 10", 20, FType.DOC, "Documents"),
     )
     override fun files() = data
     override fun folders() = listOf(FolderItem("Camera", 1284), FolderItem("Screenshots", 342), FolderItem("Downloads", 87),

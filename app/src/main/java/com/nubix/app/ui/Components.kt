@@ -166,8 +166,8 @@ fun CategoryCard(label: String, icon: ImageVector, tint: Color, modifier: Modifi
     NCard(modifier, onClick) { IconBadge(icon, tint); Spacer(Modifier.height(10.dp)); Text(label, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium) }
 
 @Composable
-fun CloudFolderCard(name: String, icon: ImageVector, connected: Boolean, modifier: Modifier = Modifier) =
-    NCard(modifier) {
+fun CloudFolderCard(name: String, icon: ImageVector, connected: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) =
+    NCard(modifier, onClick) {
         IconBadge(icon, MaterialTheme.colorScheme.secondary); Spacer(Modifier.height(10.dp))
         Text(name, fontWeight = FontWeight.SemiBold)
         Text(if (connected) "Empty" else "Locked until connected", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
