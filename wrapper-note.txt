@@ -1,0 +1,1 @@
+Open the folder in Android Studio; it generates gradle-wrapper automatically (File > Sync). Or run: gradle wrapper --gradle-version 8.9
